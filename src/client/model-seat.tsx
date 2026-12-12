@@ -10,7 +10,6 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
-import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 type ClientContext = Context
 import type { ModelDirectoryState } from '@deepseek-ai/dsh-client-ui-model-selection/client'
@@ -62,6 +61,18 @@ interface ModelProviderGroup {
   id: string
   name: string
   models: readonly ModelCatalogModel[]
+}
+
+/**
+ * Structural subset of the host snapshot store (formerly exported by
+ * `@deepseek-ai/dsh-client-store`, which is no longer part of the 0.3 host
+ * surface). The seat only reads the session model directory, so the contract
+ * it depends on is a `useSyncExternalStore`-shaped getter plus a change
+ * subscription — identical to the host `ModelDirectory.store` face.
+ */
+interface SnapshotStore<T> {
+  getSnapshot: () => T
+  subscribe: (onChange: () => void) => () => void
 }
 
 /** The injected business face of the composer model seat (same share the host ModelSelect receives). */
@@ -675,8 +686,6 @@ const EMPTY_DIRECTORY_STATE: ModelDirectoryState = {
 const INERT_DIRECTORY_STORE: SnapshotStore<ModelDirectoryState> = {
   subscribe: () => () => {},
   getSnapshot: () => EMPTY_DIRECTORY_STATE,
-  update: () => {},
-  set: () => {},
 }
 
 /**
