@@ -2,6 +2,17 @@
 
 兼容性一栏列出该版本支持的 DSH 宿主版本区间。
 
+## 0.3.14
+
+**兼容性**：dsh `^0.1.2-alpha.2 || ^0.2.0-rc.1 || ^0.2.1-alpha.1 || ^0.2.1-rc.2 || ^0.2.1-rc.3 || ^0.2.1-rc.5 || ^0.2.2-rc.3 || ^0.3.0-rc.1` —— 已在 DSH Desktop `0.3.0-rc.1` 上验证（隔离 profile 冷启动 + 真宿主 provider 冒烟）。
+
+**变更**
+- 构建基线 `@deepseek-ai/*` 从 `0.2.2-rc.3` 升到 `0.3.0-rc.1`（`@deepseek-ai/cordis` `4.2.0`、`@deepseek-ai/schemastery` `3.20.0`）。
+- 每个 `@deepseek-ai/dsh*` 的 `peerDependencies` 追加 `|| ^0.3.0-rc.1`，`@deepseek-ai/cordis` peer 提到 `^4.2.0`。
+- **真代码迁移**：0.3.0 不再随宿发布 `@deepseek-ai/dsh-client-store`，`SnapshotStore<T>` 改为本文件既有的结构子集写法（`getSnapshot()` / `subscribe()`），不再依赖宿主内部类型；同时移除 `INERT_DIRECTORY_STORE` 里已无类型约束的 `update`/`set` 空实现。
+- 其余表面（`ctx.modelDirectories.directoryFor`、`llm.registerAdapter/stream`、`conversation.input.model` 槽、`settings.replace`、`webServer.register`）在 0.3.0 未变。
+
+**验证**：`typecheck` 0 错、`build` 通过、`test` 66 项全通过；另用真宿主组合（cordis `4.2.0` + `dsh-llm 0.3.0-rc.1`）冒烟：注册 provider 后聚合出模型列表并流式返回。
 ## 0.3.13
 
 **兼容性**：dsh `^0.1.2-alpha.2 || ^0.2.0-rc.1 || ^0.2.1-alpha.1 || ^0.2.1-rc.2 || ^0.2.1-rc.3 || ^0.2.1-rc.5 || ^0.2.2-rc.3` —— 已在 DSH Desktop `0.2.2-rc.3` 上验证（隔离 profile 冷启动通过）。
