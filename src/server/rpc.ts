@@ -89,6 +89,7 @@ export function registerApiRoutes(ctx: Context, service: ModelRouterService): ()
 
   const route = (name: string, handler: (payload: Record<string, unknown>) => Promise<unknown>): void => {
     disposers.push(ctx.webServer.register({
+      auth: 'anonymous',
       kind: 'prefix',
       path: `${API_PREFIX}/${name}`,
       handler: async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
