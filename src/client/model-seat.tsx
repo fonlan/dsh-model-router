@@ -745,7 +745,7 @@ function seatFace(
  */
 export function registerModelRouterSeat(ctx: ClientContext): void {
   const t = ctx.locale.bind(LOCALE_NS)
-  ctx.inject(['slots', 'modelDirectories', 'remote.session'], scope => {
+  ctx.inject(['slots', 'modelDirectories', 'remote:session'], scope => {
     const face = scope as unknown as SeatScopeFace
     face.slots.inject('conversation.input.model', () => face.slots.register({
       name: 'conversation.input.model',

@@ -35,7 +35,7 @@ const PROVIDED = new Set([
   'sessions',
   'connection',
   'remote',
-  'remote.session',
+  'remote:session',
 ])
 
 /** Minimal cordis-like client context: no settings/settingsScope service anywhere. */
@@ -90,7 +90,7 @@ describe('client registration', () => {
     const { ctx, registered, injectRequests } = harness()
     apply(ctx as never)
 
-    expect(injectRequests).toContainEqual(['slots', 'modelDirectories', 'remote.session'])
+    expect(injectRequests).toContainEqual(['slots', 'modelDirectories', 'remote:session'])
     expect(registered.some(entry => entry.name === 'conversation.input.model')).toBe(true)
   })
 })

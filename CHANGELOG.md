@@ -2,6 +2,17 @@
 
 兼容性一栏列出该版本支持的 DSH 宿主版本区间。
 
+## 0.3.16
+
+**兼容性**：dsh `^0.1.2-alpha.2 || ^0.2.0-rc.1 || ^0.2.1-alpha.1 || ^0.2.1-rc.2 || ^0.2.1-rc.3 || ^0.2.1-rc.5 || ^0.2.2-rc.3 || ^0.3.0-rc.1 || ^0.4.0-alpha.1` —— 已在 DSH `0.4.0-alpha.1`（npm CLI，隔离 web profile）上验证。
+
+**变更**
+- 构建基线 `@deepseek-ai/*` 从 `0.3.0-rc.1` 升到 `0.4.0-alpha.1`；`@deepseek-ai/cordis` `4.2.0` → `4.2.2-alpha.3`、`@deepseek-ai/schemastery` `3.20.0` → `3.20.2-alpha.3`；每个 DSH peer 追加 `|| ^0.4.0-alpha.1`，cordis / schemastery peer 追加对应预发布范围。
+- **代码迁移**：客户端主 `inject` 与 composer 模型座位的子 `inject` 中 `remote.session` 改为 `remote:session`（`ctx.remote.session` 属性访问不变），测试同步更新。
+- 增加直接开发依赖 `@deepseek-ai/dsh-client-ui-slots@0.4.0-alpha.1`，避免仅靠自动安装 peer 时锁文件仍解析到 `0.3.0-rc.1`。
+- `pnpm-workspace.yaml` 合并补齐 0.4.0-alpha.1 cohort 与相关预发布依赖的 `minimumReleaseAgeExclude`；锁文件无 0.3.0-rc.1 DSH cohort 残留。
+
+**验证**：`pnpm typecheck` / `build` / `test`（66 项）全部通过；在真实 npm `0.4.0-alpha.1` 隔离 web profile 冷启动，客户端产物可访问，模型路由设置页与 composer 模型座位（`.mr-seat-root`）均挂载，无页面/控制台错误。
 ## 0.3.15
 
 **兼容性**：dsh `^0.1.2-alpha.2 || ^0.2.0-rc.1 || ^0.2.1-alpha.1 || ^0.2.1-rc.2 || ^0.2.1-rc.3 || ^0.2.1-rc.5 || ^0.2.2-rc.3 || ^0.3.0-rc.1` —— 已在 DSH Desktop `0.3.0-rc.1` 上验证（隔离 profile 冷启动通过）。

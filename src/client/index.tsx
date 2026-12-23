@@ -42,7 +42,7 @@ interface Slots {
  *  `remote.session` is included like the host ui-model-selection declares it:
  *  the seat's `directoryFor` depends on the namespace, which mounts
  *  asynchronously at startup. */
-export const inject = ['slots', 'locale', 'modelDirectories', 'sessions', 'connection', 'remote', 'remote.session']
+export const inject = ['slots', 'locale', 'modelDirectories', 'sessions', 'connection', 'remote', 'remote:session']
 
 /** Client plugin body. */
 export function apply(ctx: ClientContext): void {
