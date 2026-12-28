@@ -1,6 +1,6 @@
 {
   "name": "@fonlan/dsh-model-router",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "DSH plugin: a virtual model-router provider that aggregates every configured provider and model, routes each request to the model's currently active provider, and ships a settings page plus chat tools for provider/model/API-key management, per-model sampling temperature, reasoning effort and prompt-cache controls.",
   "license": "MIT",
   "repository": {

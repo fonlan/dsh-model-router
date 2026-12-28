@@ -51,8 +51,12 @@ export function apply(ctx: Context, config: RouterConfigShape): void {
   // Reasoning effort is fixed at step preparation. Apply the per-model choice
   // through the public model-selection path when an Agent is created;
   // agent/request must not rewrite it afterwards.
-  ;(ctx as any).on('agent/created', (agent: any) => {
+  ;(ctx as any).on('agent/created', async (payload: any) => {
     try {
+      // DSH 0.4 announces `{ agent, source, signal }`; older releases passed
+      // the Agent directly. Accept both shapes so reasoning overrides survive
+      // the host upgrade.
+      const agent = payload?.agent ?? payload
       const model = agent?.model
       if (model === undefined || typeof model.current !== 'function' || typeof model.select !== 'function') return
       const current = model.current()
@@ -60,7 +64,7 @@ export function apply(ctx: Context, config: RouterConfigShape): void {
       const efforts = service.config().reasoningEfforts ?? {}
       const effort = efforts[`${current.provider}/${current.model}`] ?? efforts[current.model]
       if (typeof effort !== 'string' || effort === '' || effort === 'auto') return
-      void model.select({
+      await model.select({
         provider: current.provider,
         model: current.model,
         reasoningEffort: effort,
