@@ -38,6 +38,8 @@ export interface RouterFacts {
   llm(): LlmRuntime
   /** Record one model request for the recent-use ordering (fire-and-forget). */
   noteModelUsed(modelId: string): void
+  /** Optional per-model prompt-cache key used as pi-ai's session id. */
+  cacheKey?(modelId: string): string | undefined
 }
 
 /** One resolved route for a model id. */
@@ -177,6 +179,8 @@ export class ModelRouterAdapter extends LlmAdapter {
     } catch {
       // advisory only
     }
+    const temperature = this.facts.config().temperatures?.[merged.id]
+    const cacheKey = this.facts.cacheKey?.(merged.id)
     // In-process delegation: the inner call resolves the real adapter and
     // runs its full pipeline (retry, waterfall, replay-state stripping). The
     // model is rewritten to the provider's raw local id — the merged display
@@ -185,6 +189,8 @@ export class ModelRouterAdapter extends LlmAdapter {
       ...options,
       provider: route.provider,
       model: entryRawId(merged, route.provider),
+      ...(typeof temperature === 'number' ? { temperature } : {}),
+      ...(cacheKey === undefined ? {} : { sessionId: cacheKey as any }),
     })
   }
 }

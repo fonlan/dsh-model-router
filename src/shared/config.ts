@@ -114,6 +114,20 @@ export interface RouterConfigShape {
    * documents normalize to `{}`.
    */
   recentlyUsed: Record<string, number>
+  /**
+   * Merged model id (or explicit provider/model) → sampling temperature.
+   * Applied by the host-side request hook; absent/unknown entries are ignored.
+   */
+  temperatures?: Record<string, number>
+  /**
+   * Model id → stable prompt-cache key. The host rewrites the key into matching
+   * OpenAI-compatible provider requests (and delegates it as the session id
+   * for model-router requests). Gemini session caching normally leaves this
+   * unset; its affinity key is the per-session UUID.
+   */
+  cacheKeys?: Record<string, string>
+  /** Model id (or explicit provider/model) → requested reasoning effort. */
+  reasoningEfforts?: Record<string, string>
 }
 
 export const ROUTER_PROVIDER_ID = 'model-router'
@@ -497,7 +511,10 @@ export function normalizeConfig(value: unknown): RouterConfigShape {
   const models: Record<string, RouterModelConfig> = {}
   const source = derefConfig(value)
   if (typeof source !== 'object' || source === null) {
-    return { models, showQuickSwitch: true, ignoreModelIdPrefix: true, modelSort: 'custom', modelOrder: [], recentlyUsed: {} }
+    return {
+      models, showQuickSwitch: true, ignoreModelIdPrefix: true, modelSort: 'custom', modelOrder: [],
+      recentlyUsed: {}, temperatures: {}, cacheKeys: {}, reasoningEfforts: {},
+    }
   }
   const root = source as {
     models?: unknown
@@ -506,6 +523,9 @@ export function normalizeConfig(value: unknown): RouterConfigShape {
     modelSort?: unknown
     modelOrder?: unknown
     recentlyUsed?: unknown
+    temperatures?: unknown
+    cacheKeys?: unknown
+    reasoningEfforts?: unknown
   }
   const showQuickSwitch = root.showQuickSwitch !== false
   const ignoreModelIdPrefix = root.ignoreModelIdPrefix !== false
@@ -521,9 +541,27 @@ export function normalizeConfig(value: unknown): RouterConfigShape {
       if (typeof ts === 'number' && Number.isFinite(ts)) recentlyUsed[id] = ts
     }
   }
+  const temperatures: Record<string, number> = {}
+  if (typeof root.temperatures === 'object' && root.temperatures !== null) {
+    for (const [id, value] of Object.entries(root.temperatures as Record<string, unknown>)) {
+      if (typeof value === 'number' && Number.isFinite(value)) temperatures[id] = value
+    }
+  }
+  const cacheKeys: Record<string, string> = {}
+  if (typeof root.cacheKeys === 'object' && root.cacheKeys !== null) {
+    for (const [id, value] of Object.entries(root.cacheKeys as Record<string, unknown>)) {
+      if (typeof value === 'string' && value.trim() !== '') cacheKeys[id] = value.trim()
+    }
+  }
+  const reasoningEfforts: Record<string, string> = {}
+  if (typeof root.reasoningEfforts === 'object' && root.reasoningEfforts !== null) {
+    for (const [id, value] of Object.entries(root.reasoningEfforts as Record<string, unknown>)) {
+      if (typeof value === 'string' && value.trim() !== '') reasoningEfforts[id] = value.trim()
+    }
+  }
   const raw = root.models
   if (typeof raw !== 'object' || raw === null) {
-    return { models, showQuickSwitch, ignoreModelIdPrefix, modelSort, modelOrder, recentlyUsed }
+    return { models, showQuickSwitch, ignoreModelIdPrefix, modelSort, modelOrder, recentlyUsed, temperatures, cacheKeys, reasoningEfforts }
   }
   for (const [id, entry] of Object.entries(raw as Record<string, unknown>)) {
     if (typeof entry !== 'object' || entry === null) continue
@@ -533,5 +571,5 @@ export function normalizeConfig(value: unknown): RouterConfigShape {
     if (active === '') continue
     models[id] = { order, active }
   }
-  return { models, showQuickSwitch, ignoreModelIdPrefix, modelSort, modelOrder, recentlyUsed }
+  return { models, showQuickSwitch, ignoreModelIdPrefix, modelSort, modelOrder, recentlyUsed, temperatures, cacheKeys, reasoningEfforts }
 }

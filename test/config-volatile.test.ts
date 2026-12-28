@@ -22,6 +22,9 @@ const STORED = {
   modelSort: 'recent',
   modelOrder: ['grok-4.6'],
   recentlyUsed: { 'grok-4.6': 1234 },
+  temperatures: { 'grok-4.6': 0.7, 'gpt/gpt-6.3-astra': 1.1 },
+  cacheKeys: { 'gpt-6.3-astra': 'stable-prefix-key' },
+  reasoningEfforts: { 'grok-4.6': 'high' },
 }
 
 describe('normalizeConfig over a volatile entry config', () => {
@@ -29,7 +32,7 @@ describe('normalizeConfig over a volatile entry config', () => {
     const resolved = loaderConfig(STORED)
     // The loader hands over references, not values (the bug's precondition).
     expect(JSON.stringify(resolved)).toBe(
-      '{"models":{},"showQuickSwitch":{},"ignoreModelIdPrefix":{},"modelSort":{},"modelOrder":{},"recentlyUsed":{}}',
+      '{"models":{},"showQuickSwitch":{},"ignoreModelIdPrefix":{},"modelSort":{},"modelOrder":{},"recentlyUsed":{},"temperatures":{},"cacheKeys":{},"reasoningEfforts":{}}',
     )
 
     const config = normalizeConfig(resolved)
@@ -46,7 +49,17 @@ describe('normalizeConfig over a volatile entry config', () => {
   })
 
   it('falls back to defaults for a missing or malformed document', () => {
-    const defaults = { models: {}, showQuickSwitch: true, ignoreModelIdPrefix: true, modelSort: 'custom', modelOrder: [], recentlyUsed: {} }
+    const defaults = {
+      models: {},
+      showQuickSwitch: true,
+      ignoreModelIdPrefix: true,
+      modelSort: 'custom',
+      modelOrder: [],
+      recentlyUsed: {},
+      temperatures: {},
+      cacheKeys: {},
+      reasoningEfforts: {},
+    }
     expect(normalizeConfig(undefined)).toEqual(defaults)
     expect(normalizeConfig('nonsense')).toEqual(defaults)
     expect(normalizeConfig({ get: () => undefined })).toEqual(defaults)
@@ -55,5 +68,17 @@ describe('normalizeConfig over a volatile entry config', () => {
   it('derefConfig leaves arrays and scalars alone', () => {
     expect(derefConfig(['a', 'b'])).toEqual(['a', 'b'])
     expect(derefConfig(7)).toBe(7)
+  })
+
+  it('keeps only valid temperature, cache-key and reasoning-effort overrides', () => {
+    const config = normalizeConfig({
+      models: {},
+      temperatures: { a: 0.25, b: 'hot', c: Number.POSITIVE_INFINITY },
+      cacheKeys: { a: '  prefix-a  ', b: '   ', c: 7 },
+      reasoningEfforts: { a: ' high ', b: '   ', c: 2 },
+    })
+    expect(config.temperatures).toEqual({ a: 0.25 })
+    expect(config.cacheKeys).toEqual({ a: 'prefix-a' })
+    expect(config.reasoningEfforts).toEqual({ a: 'high' })
   })
 })

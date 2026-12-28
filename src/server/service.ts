@@ -66,6 +66,9 @@ export const RouterConfigSchema = z.object({
   modelSort: z.union([z.const('custom'), z.const('name'), z.const('recent')]).volatile(),
   modelOrder: z.array(z.string()).volatile(),
   recentlyUsed: z.dict(z.number()).volatile(),
+  temperatures: z.dict(z.number()).volatile(),
+  cacheKeys: z.dict(z.string()).volatile(),
+  reasoningEfforts: z.dict(z.string()).volatile(),
 }) as unknown as z<RouterConfigShape>
 
 /** The settings-page state view served by the API. */
@@ -83,6 +86,10 @@ export interface ModelRouterState {
   modelSort: ModelSortMode
   /** Explicit model id order for custom mode (display order). */
   modelOrder: string[]
+  /** Per-model sampling temperature overrides (model id or provider/model → 0–2). */
+  temperatures?: Record<string, number>
+  /** Per-model explicit prompt-cache keys (model id → key). */
+  cacheKeys?: Record<string, string>
   providers: Array<{ id: string; name: string; credentialConfigured: boolean }>
   models: Array<{
     id: string
@@ -301,6 +308,8 @@ export class ModelRouterService implements RouterFacts {
       ignoreModelIdPrefix: config.ignoreModelIdPrefix,
       modelSort: config.modelSort,
       modelOrder: config.modelOrder,
+      temperatures: config.temperatures,
+      cacheKeys: config.cacheKeys,
       providers: catalog.providers.map(provider => ({
         id: provider.id,
         name: names.get(provider.id) ?? provider.id,
@@ -394,6 +403,52 @@ export class ModelRouterService implements RouterFacts {
       && clean.every((id, at) => id === current.modelOrder[at])
     if (sameOrder) return
     await this.writeConfig({ ...current, modelOrder: clean })
+  }
+
+  /**
+   * Set or clear the sampling temperature for one model (persisted, live on
+   * the next request). The key is the model id as requested; a request routed
+   * through this provider uses the merged id, so the same key applies to every
+   * route serving that model.
+   */
+  async setTemperature(modelId: string, value: number | undefined): Promise<void> {
+    const current = this.config()
+    const temperatures = { ...(current.temperatures ?? {}) }
+    if (value === undefined) delete temperatures[modelId]
+    else temperatures[modelId] = value
+    await this.writeConfig({ ...current, temperatures })
+  }
+
+  /** Per-model explicit reasoning effort, if configured. */
+  reasoningEffort(modelId: string): string | undefined {
+    const value = this.config().reasoningEfforts?.[modelId]
+    return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined
+  }
+
+  /** Set or clear the per-model reasoning effort (persisted, live on next request). */
+  async setReasoningEffort(modelId: string, value: string | undefined): Promise<void> {
+    const current = this.config()
+    const reasoningEfforts = { ...(current.reasoningEfforts ?? {}) }
+    const text = typeof value === 'string' ? value.trim() : ''
+    if (text === '') delete reasoningEfforts[modelId]
+    else reasoningEfforts[modelId] = text
+    await this.writeConfig({ ...current, reasoningEfforts })
+  }
+
+  /** Per-model prompt-cache key injected as pi-ai's sessionId. */
+  cacheKey(modelId: string): string | undefined {
+    const key = this.config().cacheKeys?.[modelId]
+    return typeof key === 'string' && key.trim() !== '' ? key.trim() : undefined
+  }
+
+  /** Set or clear the per-model prompt-cache key (persisted, live on next request). */
+  async setCacheKey(modelId: string, key: string | undefined): Promise<void> {
+    const current = this.config()
+    const cacheKeys = { ...(current.cacheKeys ?? {}) }
+    const text = typeof key === 'string' ? key.trim() : ''
+    if (text === '') delete cacheKeys[modelId]
+    else cacheKeys[modelId] = text
+    await this.writeConfig({ ...current, cacheKeys })
   }
 
   /** Write the document through the host settings service (entry config). */

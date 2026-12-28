@@ -286,4 +286,36 @@ describe('ModelRouterAdapter.stream', () => {
     })) { /* drain */ }
     expect(used).toEqual(['m1'])
   })
+
+  it('passes the configured temperature and prompt-cache key to the delegated call', async () => {
+    const f = facts([merged('m1', 'a', 'b')], {
+      showQuickSwitch: true,
+      ignoreModelIdPrefix: true,
+      models: { m1: { order: ['a', 'b'], active: 'a' } },
+      temperatures: { m1: 0.25 },
+      cacheKeys: { m1: 'stable-prefix-key' },
+    })
+    const delegated: GenerateOptions[] = []
+    const llm = {
+      stream: (options: GenerateOptions) => {
+        delegated.push(options)
+        return (async function * chunks() {
+          yield { type: 'finish', reason: 'stop' } as const
+        })()
+      },
+    } as unknown as LlmRuntime
+    const adapter = new ModelRouterAdapter({
+      ...f,
+      llm: () => llm,
+      cacheKey: id => f.config().cacheKeys?.[id],
+    })
+    for await (const _chunk of adapter.stream({
+      provider: 'model-router',
+      model: 'm1',
+      messages: [],
+    })) { /* drain */ }
+    expect(delegated).toHaveLength(1)
+    expect(delegated[0].temperature).toBe(0.25)
+    expect(delegated[0].sessionId).toBe('stable-prefix-key')
+  })
 })

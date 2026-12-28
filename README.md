@@ -13,6 +13,14 @@
 - **模型显示顺序可配置**：设置卡片中可切换 model-router 分组在模型选择列表中的排列方式——自定义（手动拖拽模型顺序）、按名称（数字感知）、最近使用（最近请求过的模型排最前，未用过的排最后）。切换与拖拽全局即时生效。
 - **自动配置维护**：新增/删除提供商或模型后配置自动同步（消失的提供商从排序中清理、激活自动回落到剩余第一位、新提供商追加到排序末尾、消失的模型从自定义顺序中清理、新模型追加到自定义顺序末尾）；未配置过的模型自动选择排序第一位。
 - **失败即报错**：当前提供商请求失败直接返回错误（自动切换为后续规划功能）。
+- **模型管理工具**：不用打开设置面板，也能在聊天里管理模型。挂载后向 agent 暴露 6 个工具：
+  - `model_admin_status`：列出全部供应商/模型、上下文窗口、最大输出、Key 状态、当前温度与默认模型；
+  - `model_admin_provider`：新建/修改/删除 pi-ai 供应商路由；
+  - `model_admin_model`：在供应商内新增/修改/删除单个模型；
+  - `model_admin_key`：写入/删除 API Key（经凭据 seam 只写，不回显密钥）；
+  - `model_admin_temperature`：设置/清除模型采样温度（0–2），下一次请求生效；
+  - `model_admin_select`：切换当前会话模型或新会话默认模型。
+- **温度、推理力度与缓存控制**：温度与推理力度保存在本插件配置里并应用到后续请求；每模型可配置 `prefixCache`、`cacheKey`、`cacheRetention`。`prefixCache` 控制兼容适配器的长缓存标记：Anthropic 原生路由使用其原生缓存，其他 OpenAI 兼容路由使用长保留并可由 `cacheKeys` 固定 `prompt_cache_key`。Gemini Responses 路由保留 pi-ai 的按会话缓存，不生成模型级固定 key。
 - **双语**：设置卡片文案中英双语，跟随界面语言。
 - **通用运行时**：核心路由逻辑与 UI 解耦——web profile 提供设置卡片与模型选择菜单内的提供商切换；CLI / headless profile 装上同样按配置路由（可直接手改 `settings.yaml` 的 `model-router:` 段）。
 
@@ -30,6 +38,13 @@ model-router:
     - qwen3.7-max
   recentlyUsed:           # recent 模式使用：模型 id → 最后使用时间戳（自动维护）
     deepseek-v4-flash: 1787036509332
+  temperatures:           # 模型 id 或 供应商/模型 id → 采样温度（0–2）
+    deepseek-v4-flash: 0.6
+    gpt/gpt-6-astra: 1.1
+  cacheKeys:              # 模型 id → 显式 prompt_cache_key（非 Gemini；Gemini 按会话自动管理）
+    gpt-6.3-astra: gpt-stable-prefix
+  reasoningEfforts:       # 模型 id 或 供应商/模型 id → 推理力度（auto 表示不覆盖）
+    deepseek-v4-flash: high
   models:
     deepseek-v4-flash:
       order:            # 优先级顺序（供后续自动切换使用）
@@ -39,6 +54,10 @@ model-router:
 ```
 
 `order` 与 `active` 分开维护：点击切换只改 `active`，拖拽排序只改 `order`。`modelOrder` 与 `recentlyUsed` 由插件自动维护（`modelSort: recent` 时每次模型请求都会更新对应时间戳，防抖写入）。
+
+### 声明式缓存与 Gemini 说明
+
+本插件只提供声明式缓存控制和按模型固定 `prompt_cache_key`，不会自动向 Gemini 请求中注入伪工具、改写工具表或重发请求。Gemini 隐式缓存是否命中由通道、账号和上游实现决定：实测同一账号/中转会返回约 70%、无缓存或其他档位，强制注入伪工具并不是跨通道可靠的提速方式。使用第三方中转时请以该通道的实际用量字段为准，不要依赖固定命中率。
 
 ## 安装
 
@@ -74,3 +93,8 @@ pnpm typecheck   # server + client 双 tsconfig 类型检查
 ## License
 
 MIT — 详见 [LICENSE](./LICENSE)。
+
+## 兼容性
+
+- DSH `0.3.0-rc.1` / `0.4.0-alpha.1` 已验证；兼容声明还覆盖更早的 `0.1.x`–`0.3.x` 与 `0.4.0` 预发布系列。其他宿主版本请通过 `pnpm typecheck && pnpm test && pnpm build` 复核后使用。
+- `dsh-prompt-forge` 等其他提示词/压缩插件与本插件互不依赖；如同时使用，压缩导致的请求前缀变化仍可能影响缓存命中率。
