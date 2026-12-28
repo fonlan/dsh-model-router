@@ -168,6 +168,12 @@ export default [
     fixedExtension: false,
     dts: false,
     clean: false,
+    // `defineTool` is a pure helper from the host tool SDK. Inline it so the
+    // compiled host bundle also loads from link:/git installs where the peer
+    // is not materialised next to the plugin directory.
+    deps: {
+      alwaysBundle: ['@deepseek-ai/dsh-tools'],
+    },
   },
   clientBundle('@fonlan/dsh-model-router', 'client.js'),
 ] satisfies UserConfig[]

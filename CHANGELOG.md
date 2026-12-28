@@ -9,6 +9,7 @@
 **变更**
 - 以线上 0.3.16 为基线，保留 DSH 0.4 的 `remote:session` 客户端注入迁移、0.4 cohort 依赖与锁文件。
 - 回迁此前只存在于本地 v0.4.1 构建产物的增强：6 个模型管理工具、管理 HTTP API、每模型采样温度、推理力度覆盖，以及按模型的缓存键/前缀缓存兼容开关与受控请求体注入。对应实现已恢复为 `src/server/admin.ts`、`src/server/admin-api.ts` 并接入 `src/index.ts`、`src/server/service.ts`、`src/server/adapter.ts`、`src/shared/config.ts`。
+- 构建时将 `@deepseek-ai/dsh-tools` 的纯辅助函数内联进宿主 bundle，避免通过本地 `link:` 安装时因未在插件目录物化 peer 而加载失败。
 - 不包含旧本地构建里未被引用、且写入本机固定日志路径的 `gemini-prefix-cache.js` 实验模块；本版不会向 Gemini 自动注入伪工具、改写工具声明或重发请求。缓存控制仅为声明式适配；第三方中转的命中率会随通道/账号变化。
 - 更新 README：补充模型管理工具、温度/推理力度/缓存键配置示例与 Gemini 隐式缓存说明。
 
